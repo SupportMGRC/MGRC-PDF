@@ -7,7 +7,7 @@
   <project_license>MIT OR Apache-2.0</project_license>
   <name>MGRC-PDF</name>
   <summary>Read, organize, combine, split and secure PDFs</summary>
-  <developer id="my.com.mgrc">
+  <developer id="ai.storyteller">
     <name>Malaysian Genomics Resource Centre Berhad</name>
   </developer>
   <description>
@@ -19,7 +19,7 @@
   <launchable type="desktop-id">selfpdf.desktop</launchable>
   <icon type="stock">selfpdf</icon>
   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
-  <url type="homepage">https://github.com/SupportMGRC/MGRC-PDF</url>
+  <url type="homepage">https://github.com/SupportMGRC/MGRC-PDF>
   <url type="bugtracker">https://github.com/SupportMGRC/MGRC-PDF/issues</url>
   <url type="help">https://github.com/SupportMGRC/MGRC-PDF</url>
   <categories>
@@ -51,7 +51,7 @@
     <control>tablet</control>
   </supports>
   <provides>
-    <binary>selfpdf</binary>
+    <binary>pdfcraft</binary>
     <mediatype>application/pdf</mediatype>
   </provides>
   <content_rating type="oars-1.1"/>

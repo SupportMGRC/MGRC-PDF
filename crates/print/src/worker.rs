@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
 
 use crate::PrintError;
-use crate::spool::{Duplex, Job, Scaling};
+use crate::spool::{DriverSettings, Duplex, Job, Scaling, rgb};
 
 /// The first argument that turns `selfpdf.exe` into a print worker; the job folder follows.
 pub const WORKER_FLAG: &str = "--print-worker";
@@ -103,9 +103,13 @@ fn encode_job(job: &Job) -> String {
     };
     s.push_str(&format!("scaling={scaling}\n"));
     s.push_str(&format!("grayscale={}\n", job.grayscale));
+    s.push_str(&format!("grey_pages={}\n", job.grey_pages));
     s.push_str(&format!("title={}\n", escape(&job.title)));
     for (k, v) in &job.options {
         s.push_str(&format!("option={}\t{}\n", escape(k), escape(v)));
+    }
+    if let Some(settings) = &job.driver_settings {
+        s.push_str(&format!("driver={}\t{}\n", escape(settings.printer()), settings.dev_mode().to_hex()));
     }
     s
 }
@@ -136,11 +140,18 @@ fn decode_job(text: &str) -> Result<Job, String> {
                 }
             }
             "grayscale" => job.grayscale = value.parse().map_err(|_| bad())?,
+            "grey_pages" => job.grey_pages = value.parse().map_err(|_| bad())?,
             "title" => job.title = unescape(value),
             // Escaped values hold no raw tab, so the first tab separates key and value.
             "option" => {
                 let (k, v) = value.split_once('\t').ok_or_else(bad)?;
                 job.options.push((unescape(k), unescape(v)));
+            }
+            // The Windows driver's own settings: the printer they were chosen for and its DEVMODE in hex.
+            "driver" => {
+                let (printer, hex) = value.split_once('\t').ok_or_else(bad)?;
+                let dev_mode = rgb::DevMode::from_hex(hex).map_err(|_| bad())?;
+                job.driver_settings = Some(DriverSettings::new(unescape(printer), dev_mode));
             }
             _ => return Err(format!("unknown job key {key:?}")),
         }
@@ -307,8 +318,10 @@ mod tests {
             duplex: Some(Duplex::LongEdge),
             scaling: Scaling::ShrinkToFit,
             grayscale: true,
+            grey_pages: true,
             title: "Asset\tHandover\\Form\nline=2".into(),
             options: vec![("InputSlot".into(), "Tray 2".into()), ("a\tb".into(), "c=d\\".into())],
+            driver_settings: None,
         }
     }
 
@@ -320,12 +333,28 @@ mod tests {
         assert_eq!(decode_job(&encode_job(&default)), Ok(default));
     }
 
+    /// The Windows driver's own settings (Print Settings… in the dialog) reach the worker: the printer they were
+    /// chosen for and the whole DEVMODE, private part included.
+    #[test]
+    fn driver_settings_survive_the_job_file() {
+        // The smallest DEVMODE a driver writes (156 bytes) and 4 private bytes: dmSize at 68, dmDriverExtra at 70.
+        let mut bytes = vec![0u8; 160];
+        bytes[68..70].copy_from_slice(&156u16.to_le_bytes());
+        bytes[70..72].copy_from_slice(&4u16.to_le_bytes());
+        bytes[156..].copy_from_slice(&[1, 2, 3, 4]);
+        let dev_mode = rgb::DevMode::from_bytes(bytes).unwrap();
+        let job = Job { driver_settings: Some(DriverSettings::new("RICOH IM C2010\tA", dev_mode)), ..sample_job() };
+        assert_eq!(decode_job(&encode_job(&job)), Ok(job));
+    }
+
     #[test]
     fn a_bad_job_file_is_an_error_not_a_panic() {
         assert!(decode_job("copies=lots").is_err());
         assert!(decode_job("nonsense").is_err());
         assert!(decode_job("duplex=sideways").is_err());
         assert!(decode_job("option=no-tab").is_err());
+        assert!(decode_job("driver=no-tab").is_err());
+        assert!(decode_job("driver=RICOH\tnot-hex").is_err());
     }
 
     #[test]

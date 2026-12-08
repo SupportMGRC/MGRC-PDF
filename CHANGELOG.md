@@ -2,6 +2,56 @@
 
 All notable changes to MGRC-PDF are listed here. Versions follow MAJOR.MINOR.PATCH.
 
+## [0.4.0] - 2026-12-08
+
+A big release: MGRC-PDF now carries six weeks of improvements from the open-source project it is
+based on (up to that project's 0.23.2 release of 2 December 2026), with MGRC branding kept
+throughout, plus two fixes MGRC staff asked for.
+
+### Fixed (reported by MGRC staff)
+- **Print on laptops at 150% display scaling:** the Print dialog fits on the screen, so **Print**
+  (or **Save as PDF**) and **Cancel** are always visible; the settings scroll inside the dialog
+  instead of pushing the buttons below the bottom of the screen.
+- **Fill & Sign checkmark can be turned:** right-click a placed checkmark, cross or line ▸
+  **Rotate mark** to turn it 15°, 45° or 90° either way, or **Straighten** it again. It turns
+  about its centre, keeps its size, prints and saves turned, and Undo puts it back.
+
+### Added
+- **Split view:** two panes side by side, one document or two.
+- **Rulers** along the page area, and an optional shadow at the page edges.
+- **Rename a file from its tab** (right-click ▸ Rename…, or double-click the tab).
+- **Home:** a **Pinned Tools** section; pin the tools you use most.
+- **Customizable quick toolbar**, a freehand highlighter, and a movable navigation rail; **Crop
+  pages** is on the document's quick toolbar.
+- **Menus rebuilt** on a new menu system throughout the app.
+- **Printing:** custom paper sizes and the paper remembered per printer; Folio and F4 paper;
+  print a selected area (Take a Snapshot ▸ Print); printer's marks and bleed.
+- **Bookmarks:** suggest an outline for a document without one; export, import and copy bookmark
+  trees.
+- **Editing:** added text can use any installed or Unicode font, and grey or CMYK colours.
+- **Forms:** edit the export values of check boxes and radio buttons; documents' open, page and
+  timer scripts run.
+- **Protect Using Password:** set the open password and the permissions password together.
+- **Redact:** mark text that matches a pattern (regular expression).
+- **Reduce File Size** asks where to save before it starts.
+- **Preferences:** invert the middle-button drag.
+- Deleting a page from its right-click menu asks first.
+
+### Improved
+- **Updates:** when a newer MGRC-PDF is released, a window says so at start-up with **Download**
+  (opens the release page) and **Later**; **Help ▸ Check for updates** asks at any time. Nothing
+  is installed automatically: installing still needs an administrator on MGRC's PCs.
+- Faster pictures and exports: images decode once and page images export on several threads.
+- More faithful text editing, export to Word, RTF and Markdown, and OCR.
+- Digital signatures: stricter checks of certificates, revocation data and changes made after
+  signing.
+- Many stability and security fixes across opening, rendering, forms, redaction and saving.
+
+### Changed
+- Interface translations now come from a shared translation catalog at build time; the release
+  build includes them, with MGRC-PDF's name.
+- The update check and every link in the app point only to MGRC-PDF's own GitHub page.
+
 ## [0.3.0] - 2026-10-26
 
 This release brings in a week of improvements from the open-source project MGRC-PDF is based

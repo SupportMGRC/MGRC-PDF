@@ -1,6 +1,6 @@
 # pdfcraft-sign
 
-Layer L4: digital signatures (ISO 32000-2 §12.8; PAdES, ETSI EN 319 142).
+Layer L4: digital signatures (execution plan M9; ISO 32000-2 §12.8; PAdES, ETSI EN 319 142).
 
 ```rust
 let id = pkcs12::open(&std::fs::read("me.p12")?, "password")?;          // a digital ID
@@ -16,7 +16,7 @@ for s in signatures(&doc, &bytes, &trust) {                                // li
   OpenSSL 3's defaults (AES-256-CBC, HMAC-SHA-256).
 - **Keys:** RSA, ECDSA P-256 and P-384. Verification uses RustCrypto everywhere. RSA
   private-key operations (signing, key generation) use `aws-lc-rs` on native targets and are
-  refused in the browser (the `rsa` crate's Marvin advisory, RUSTSEC-2023-0071, has
+  refused in the browser (ADR-0009: the `rsa` crate's Marvin advisory, RUSTSEC-2023-0071, has
   no fix, so `rsa` is only used to verify). ECDSA signs with deterministic nonces (RFC 6979).
 - **Signing:** PAdES B-B (`ETSI.CAdES.detached`, signing-certificate-v2, SHA-256/384, no SHA-1).
   An existing unsigned field or a new one (visible with Acrobat's name-and-details appearance,
@@ -50,6 +50,10 @@ for s in signatures(&doc, &bytes, &trust) {                                // li
   RFC 6960 OCSP responses (responder identity, OCSP-signing EKU for delegated responders,
   CertID hash matching, validity windows); validation checks embedded evidence against the
   signer's chain and a verified revocation invalidates the signature.
+- **Status layers:** `show_status_layers` draws each signature's validated state (icon, and a
+  caption in the caller's words) into named-layer appearances, whose `/N` draws one layer form
+  that holds and draws `n1` and `n3`; `has_status_layers` says whether a document has any. It
+  works on a display copy and never edits an original object, so saving keeps the signed bytes.
 
 Not yet: revocation fetching (AIA/CRLDP extraction and a fetcher), timestamp-server
 configuration, FieldMDP locks, certificate security, direct PKCS #11 access to tokens.
@@ -63,7 +67,7 @@ issuers Windows chains its certificate to, without the root. Store certificates 
 sign (no private key, another key type, a key CNG can't open) are returned by
 `windows::list` as `unusable` with the reason and the Windows error code, shown greyed in
 the Sign dialog and by `sign_windows_ids`, instead of being left out silently; a key that
-needs a prompt to open is listed and asks at signing.
+needs a prompt to open is listed and asks at signing (issue #179).
 - **Validation:** `/ByteRange` and the CMS are read from the file's own bytes; the digest,
   the signature value and the signer's chain (against a `TrustStore`) are checked. Later
   revisions are diffed against the signed one, and the changes are classified (signing, form
@@ -114,9 +118,9 @@ needs a prompt to open is listed and asks at signing.
   SHA3-224/256/384/512 and RIPEMD-160. RSA PKCS #1 v1.5 and RSASSA-PSS (the hash, MGF1 hash and
   salt length the signature declares), ECDSA on P-256, P-384, P-521, brainpoolP256r1, P384r1 and
   P512r1 (also BSI "plain" ECDSA), and Ed25519 (RFC 8419, over the signed attributes).
-  Signing: RSA, P-256, P-384 with SHA-256/384/512. The RSA padding checks and brainpoolP512r1 are
-  written here (`rsa_pad`, `ec512`) on `crypto-bigint`, because the typed APIs of the `rsa` crate
-  and RustCrypto don't cover them.
+  Signing: RSA, P-256, P-384 with SHA-256/384/512. Verification delegates to the existing pinned `craft-pkcs7` implementation, including
+  RSA padding checks and brainpoolP512r1 arithmetic. MGRC-PDF keeps its document trust policy,
+  platform signing and user-facing error/diagnostic vocabulary.
 
 Oracles: poppler's `pdfsig` reports our signatures valid; OpenSSL reads our `.p12` files and
 verifies our CMS; `tests/data/openssl-signed.pdf` is a signature OpenSSL made, which we validate.

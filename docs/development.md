@@ -39,8 +39,8 @@ the current choice and the other valid settings.
 The existing opt-in UI control channel uses the same preference:
 
 ```sh
-selfpdf-cli ui --control /path/to/control.json set key=comment-tool-pinned value=true
-selfpdf-cli ui --control /path/to/control.json state
+selfpdf-cli ui --control 4242 --control-token-file /path/to/token set key=comment-tool-pinned value=true
+selfpdf-cli ui --control 4242 --control-token-file /path/to/token state
 ```
 
 `ui.state.comment_tool_pinned` reports the boolean. `ui.set` accepts `true` or `false` and refuses
@@ -87,13 +87,13 @@ By default MGRC-PDF's own crates (`pdfcraft*`) log at `info` and everything else
 `RUST_LOG` replaces that with env_logger-style directives, for example `RUST_LOG=debug`,
 `RUST_LOG=warn,pdfcraft_render=trace` or `RUST_LOG=info,wgpu_core=warn`; a directive ending in `*`
 covers every target starting with it (`pdfcraft*=debug`). The logger is
-`apps/pdfcraft/src/logging.rs`. It never records the control-channel token or document passwords.
+`craft_platform::logs`. It never records the control-channel token or document passwords.
 
 ## GPU surface limits
 
 The desktop renderer enables the selected adapter's supported 2D texture extent, while keeping
 egui-wgpu's other device requirements. Restored windows on mixed-DPI monitors can exceed its
-default 8192-pixel extent even when the GPU supports a larger surface. The enabled extent
+default 8192-pixel extent even when the GPU supports a larger surface (#577). The enabled extent
 never exceeds the adapter's capability. A window larger than even that (restored at another
 monitor's scale, or stretched across monitors) gets a surface fitted within the limit and is drawn
 at a correspondingly lower scale instead of panicking in `Surface::configure` (vendored egui-wgpu,
@@ -113,7 +113,7 @@ MGRC-PDF draws with wgpu, and starts again with eframe's own OpenGL renderer (gl
 before the app is created: no adapter, no device, or a window surface the device can't configure.
 The last of these was a panic, not an error, because wgpu's default error handler panics and
 eframe configures the surface before any app code runs; a 2015 Intel GPU whose driver timed out in
-`Surface::configure` on wgpu's GL backend closed MGRC-PDF at launch. Vendored egui-wgpu
+`Surface::configure` on wgpu's GL backend closed MGRC-PDF at launch (#519). Vendored egui-wgpu
 configures a new window's surface inside `winit::catch_errors` and returns a validation,
 out-of-memory or internal error as `WgpuError::ConfigureSurface` (see `vendor/README.md`). Still a
 panic, as upstream: an error in a later reconfigure (resizing, a lost surface); a device lost
@@ -126,6 +126,12 @@ reach this retry instead of the uncaptured-error panic handler. This does not fi
 driver's shader compilation, and explicit `PDFCRAFT_RENDERER=wgpu` still disables the retry.
 `PDFCRAFT_RENDERER` skips it or chooses OpenGL from the start.
 
+## Back up or recover preferences on Windows
+
+Close MGRC-PDF before copying its settings. For an installed copy, paste `%APPDATA%\MGRC-PDF` into File Explorer and back up `config.toml`. For a portable copy, back up `SelfPdfData\config.toml` beside the executable. To restore a backup, keep a copy of the current file, put the backup in the same folder, and reopen MGRC-PDF. Settings may contain recent paths, comment authors and other personal information.
+
+To recover a 0.22 setup after preferences reset in 0.23.0, first close the app and make a backup of the current `config.toml`. In an installed copy, check for the old `%APPDATA%\MGRC-PDF\data\app.ron`. In a portable copy, check `SelfPdfData\app.ron`. Keep a backup of this file too. Move the current `config.toml` to a backup name and open MGRC-PDF 0.23.1. It imports the older profile if its MGRC-PDF settings are still present. To return to settings you already changed in 0.23, close MGRC-PDF and restore your backed-up `config.toml`.
+
 ## Preferences
 
 Linux and FreeBSD store `app.ron` in `$XDG_CONFIG_HOME/pdfcraft/`, or
@@ -135,7 +141,7 @@ On first launch after upgrading, existing `app.ron` preferences are copied from 
 data folder without replacing an existing configuration file. The old copy is retained;
 logs, crash recovery and digital IDs stay in their data locations. If migration fails,
 the app logs the failure and continues using the original preferences folder.
-macOS, Windows and portable
+The existing PrintCraft-to-MGRC-PDF migration runs first. macOS, Windows and portable
 copies retain their current preferences locations.
 
 ## Environment variables
@@ -148,12 +154,14 @@ copies retain their current preferences locations.
 | `XDG_DATA_HOME` | Linux/FreeBSD: base of the log folder and crash recovery; previous preferences are migrated from here |
 | `WGPU_POWER_PREF` | GPU choice; by default MGRC-PDF draws on the GPU the Wayland compositor draws with (it says so through linux-dmabuf feedback), else the GPU that drives the primary display (Windows) or the built-in panel (Linux), else the low-power (integrated) GPU. The log says which one was chosen |
 | `WGPU_BACKEND` | Graphics backend; by default Windows uses Direct3D 12, falling back to OpenGL |
+| `WGPU_DX12_PRESENTATION_SYSTEM` | Windows, Direct3D 12: `hwnd` presents through a swap chain on the window itself, which Windows stretches while the window is resized (#2738); unset or `visual`, MGRC-PDF presents through a DirectComposition visual |
 | `WGPU_VALIDATION_INDIRECT_CALL` | `1` turns wgpu's check of indirect draw arguments back on. MGRC-PDF draws nothing indirectly and turns it off, since the compute shader the check needs fails to compile on some drivers (Metal on an Intel Iris Pro), which lost the device at start-up |
 | `PDFCRAFT_RENDERER` | `gl` starts with OpenGL (glow) and never loads wgpu; `wgpu` reports a wgpu failure instead of retrying with OpenGL; unset, wgpu is retried with OpenGL when it can't start (see [Renderer fallback](#renderer-fallback)) |
 | `PDFCRAFT_TITLEBAR` | Linux: `app` draws MGRC-PDF's own title bar (window buttons in the tab strip, in the order of GNOME's `button-layout`, and resize edges); `system` keeps the frame winit or the desktop draws; unset, MGRC-PDF draws its own when the Wayland compositor draws no frames (GNOME), and leaves it to the desktop otherwise (KDE, Sway, Hyprland, X11). Where MGRC-PDF draws it, Preferences ▸ Use system title bar switches back to winit's frame without a restart; `system` also hides that option |
 | `PDFCRAFT_BUILD_LABEL` | Build time: a label for a local or patched build (letters, digits, inner dots), shown after the version in `--version`, About and the log (`0.7.1 (titlebar)`). `packaging/linux/package.sh` also puts it in the file names and the .rpm/.deb release (`1.titlebar`), which upgrades over the release of the same version |
-| `CRAFT_FONTS_DIR` | Build time: an optional font pack folder to embed (Japanese/Chinese fonts) |
-| `PDFCRAFT_SYSTEM_FONTS` | `0` stops the desktop app from using an installed font for characters its embedded fonts lack (`cargo xtask screenshots` sets it) |
+| `CRAFT_FONTS_DIR` | Build time: a [craft-fonts](https://github.com/storytold/craft-fonts) checkout to embed (Japanese fonts) |
+| `CRAFT_I18N_DIR` | Build time: a [craft-i18n](https://github.com/storytold/craft-i18n) checkout, at the commit in `craft-i18n.rev`, whose catalogs the build embeds. Unset, the build is English only; `CRAFT_I18N_REQUIRED=1` makes that an error (see [localization](localization.md)) |
+| `PDFCRAFT_SYSTEM_FONTS` | `0` disables installed-font fallback for both interface text and non-embedded CJK page text in the desktop viewer, Combine thumbnails and accessibility figure previews (`cargo xtask screenshots` sets it). Document fallback is display-only: exports, printing, OCR and automation retain the bundled-font path. |
 | `FONTCONFIG_FILE` | On Linux/Unix, the Fontconfig configuration file used to discover installed UI fallback fonts (default: `/etc/fonts/fonts.conf`); relative filenames are resolved under `FONTCONFIG_PATH` |
 | `FONTCONFIG_PATH` | Directory for a relative `FONTCONFIG_FILE` (default: `/etc/fonts`; the first entry of a search path is used) |
 
@@ -168,3 +176,25 @@ Relative includes resolve beside the config that contains them. Included directo
 digit-prefixed `*.conf` files, in lexical order; backups and disabled files are ignored. The scan
 limits each config to 1 MiB, visits at most 256 config files/directories, and bounds include depth
 to 16 and directory entries to 32,768. Cyclic includes are skipped.
+
+## Fonts and attribution
+
+- `CRAFT_FONTS_DIR=<craft-fonts checkout> cargo build` makes `crates/fonts/build.rs` embed the
+  craft-fonts faces as `pdfcraft_fonts::CRAFT_FONTS`. Without it MGRC-PDF builds, tests and runs, but
+  has no Japanese face: Japanese UI text shows replacement boxes and writing Japanese into a PDF
+  returns an error. Release builds set it (`.github/workflows/release.yml`), and `ATTRIBUTION.toml`
+  lists it as a `[[build_input]]`. Code that uses `CRAFT_FONTS` works when it is empty.
+- The desktop app reads one font already installed on the machine at run time, as the last interface
+  fallback (`OnDemandFonts` with `SystemCandidates`, the craft font catalog). The page viewer can draw a CID font of an Adobe CJK
+  collection that a PDF does not embed with an installed face, on screen only
+  (`crates/render/src/system_font.rs`; `RenderConfig::system_fonts` is off by default and set by
+  `RenderConfig::on_screen`). Neither font is embedded, shipped, committed or copied, and nothing drawn
+  with them is saved or printed. `PDFCRAFT_SYSTEM_FONTS=0` turns both off; `cargo xtask screenshots`
+  sets it.
+- `cargo xtask assets` fails when an asset file has no `ATTRIBUTION.toml` entry, an entry's hash is
+  missing or wrong, a licence is not on the allowlist or its file is missing, or an image, icon or font
+  names Adobe as author, except a font under OFL-1.1 alone. The Adobe non-visual data allowed is the
+  closed list in `xtask/src/assets.rs` (`adobe_data = true`). `cargo xtask demo-pdf` fails if the PDF
+  embeds a font that is not an `ATTRIBUTION.toml` entry.
+- The MGRC name, wordmark and logos in `docs/brand/` are trademarks of Malaysian Genomics Resource Centre Berhad, not open
+  source (terms in `docs/brand/LICENSE-brand.txt`); they stay in MGRC-PDF, unmodified.

@@ -73,7 +73,8 @@ run `selfpdf.exe`. Settings stay in a folder next to the program.
 **Read**
 - Fast, faithful rendering, including complex scripts, vertical Japanese, colour emoji,
   transparency and gradients.
-- Single page, continuous, two-page and full-screen views; zoom, rotate, dark mode.
+- Single page, continuous, two-page and full-screen views, split view and rulers; zoom, rotate,
+  dark mode.
 - Search, select and copy text in reading order; bookmarks, page thumbnails and page labels.
 
 **Organize**
@@ -108,9 +109,10 @@ run `selfpdf.exe`. Settings stay in a folder next to the program.
 - **Interface language:** **Menu → Edit → Preferences… → Interface language** (`Ctrl+,`).
 - **Keyboard shortcuts:** the **?** icon at the top right.
 - **Updates:** at start-up MGRC-PDF asks GitHub once whether a newer version exists (no personal
-  data or documents are sent). If there is one, a bar offers **Download**, which opens the release
-  page; installing needs an administrator, so ask IT if Windows asks for a password.
-  **Help ▸ Check for updates** asks at any time.
+  data or documents are sent). If there is one, a window offers **Download**, which opens the
+  release page, and **Later**; installing needs an administrator, so ask IT if Windows asks for a
+  password. **Help ▸ Check for updates** asks at any time.
+- **Turn a Fill & Sign checkmark, cross or line:** right-click it ▸ **Rotate mark**.
 
 Where MGRC-PDF keeps its files on Windows:
 
@@ -148,6 +150,11 @@ git clone https://github.com/SupportMGRC/MGRC-PDF.git
 cd MGRC-PDF
 cargo xtask models                          # once: OCR models used by Scan & OCR
 ```
+
+The interface is English unless the build is given the translations: a checkout of the shared
+translation catalogs (craft-i18n) at the commit in `craft-i18n.rev`, rewritten with
+`python packaging/mgrc-i18n.py <checkout>\locales` and passed as `CRAFT_I18N_DIR`. The release
+workflow does this; local test builds don't need it.
 
 ### Test while coding (like `localhost`)
 

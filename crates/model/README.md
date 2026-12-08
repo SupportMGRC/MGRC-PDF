@@ -22,4 +22,4 @@ values into the leaves; past it the walk stops, as it does past its leaf cap, an
 after that point are not listed.
 
 `organize`, `annot` and `forms` still carry their own small walkers; they move here as the model
-grows.
+grows (ADR-0004).

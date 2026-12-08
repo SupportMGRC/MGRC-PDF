@@ -14,7 +14,7 @@ with optional semantic exclusions; see [word-count behavior and limits](../../do
 
 Two frontends exist on top of it today: `pdfcraft-ui-egui` (desktop and web) and
 `pdfcraft-automation` (headless tools, the CLI and MCP). Anything one can do, the other must be
-able to do — see AGENTS.md §3.
+able to do — see app-agents.md rule 14.
 
 When dynamic XFA layout is active, `JsRunner` does not initialize Acrobat JavaScript with
 scripts from the PDF container's `/Names /JavaScript` tree. Those scripts belong to the
@@ -78,16 +78,27 @@ family (`sign`, `sign_with_timestamp`, `timestamp_document`, `embed_ltv`).
 | `catalog` | Acrobat's "All tools" information architecture as data — groups, sections, icons, hues, and an `Availability` of `Ready`, `Planned(milestone)` or `Provider`. The UI renders what is *not* built yet, honestly |
 | `actions` | PDF action dispatch (go-to, URI, named, set-layer-state, JavaScript) |
 | `links` | Link creation, properties, and finding URLs in page text |
+| `open_parameters` | A path's PDF open parameters (`manual.pdf#nameddest=Intro`, `#page=12`): the file to open and where to show it. The app and `doc_open` both read them |
 | `js` | The bridge to `pdfcraft-js`. `forms` never depends on `js` directly; the engine injects it, so a build without JavaScript is possible |
 | `xfa`, `ocr`, `compare`, `export` | Façades over the L3/L4 crates of the same names |
 
+AcroForm Keystroke, Validate, Calculate and Format scripts run automatically. Their Print,
+ShowPanel and SaveAs requests are ignored with a JavaScript console diagnostic; field values,
+alerts and other requests are retained. Explicit button and console scripts can still request
+printing (#4088).
+
+Command shortcuts are resolved with `CommandSpec::shortcut_for(mac)` before displaying or
+matching them. The Comments binding is Ctrl+M on Windows/Linux; macOS leaves Command+M
+available for the system Minimize action.
+
 ## Not done here
 
-- **Rendering is still borrowed.** `pdfcraft-render` wraps `hayro` and inspects through `lopdf` The engine only sees `inspect() -> DocInfo`, `RenderPool` and `text::PageText`, and
-  that API stays frozen while what is behind it is replaced.
+- **Rendering is still borrowed.** `pdfcraft-render` wraps `hayro` and inspects through `lopdf`
+  (ADR-0004). The engine only sees `inspect() -> DocInfo`, `RenderPool` and `text::PageText`, and
+  that API stays frozen while M2 replaces what is behind it.
 - Performance budgets (`misc.performance-budgets`) are not set or enforced.
 - Some shipped features are still reachable only from the UI, not through an `automation` tool;
-  `cargo xtask parity` lists them.
+  `cargo xtask parity` lists them; closing that gap is tracked in the execution plan (D4).
 
 `doc.text_edit_preview(page, block)` prepares a read-only page background with the selected
 paragraph’s glyphs removed, preserving text positioning, images and colours. It shares the

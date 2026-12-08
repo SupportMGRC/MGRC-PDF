@@ -47,6 +47,17 @@ jobs:
           echo "CRAFT_FONTS_DIR=$GITHUB_WORKSPACE/craft-fonts" >> "$GITHUB_ENV"
           echo "CRAFT_FONTS_REQUIRED=1" >> "$GITHUB_ENV"
 
+      # The interface translations (craft-i18n, at the commit in craft-i18n.rev), with MGRC-PDF's
+      # wording (packaging/mgrc-i18n.py), as the release embeds them: the language tests use them.
+      - name: Interface translations (craft-i18n, MGRC wording)
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/craft-i18n"
+          git clone --quiet https://github.com/storytold/craft-i18n "$dir"
+          git -C "$dir" checkout --quiet "$(tr -d '[:space:]' < craft-i18n.rev)"
+          python3 packaging/mgrc-i18n.py "$dir/locales" || python packaging/mgrc-i18n.py "$dir/locales"
+          echo "CRAFT_I18N_DIR=$dir" >> "$GITHUB_ENV"
+
       - name: Install Linux system dependencies (egui/winit/rfd) and the oracles
         if: runner.os == 'Linux'
         run: |
@@ -83,6 +94,11 @@ jobs:
       - name: Format
         if: runner.os == 'Linux'
         run: cargo fmt --all -- --check
+
+      # The OCR tests read the text-recognition models, which `cargo xtask models` fetches into
+      # assets/models (git-ignored), as the release does for the installer.
+      - name: OCR models
+        run: cargo xtask models
 
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings

@@ -1,6 +1,6 @@
 # pdfcraft-a11y
 
-Layer L4: accessibility. Today: the Accessibility Checker's full check.
+Layer L4: accessibility (execution plan M12.3). Today: the Accessibility Checker's full check.
 
 ```rust
 let report = check(&doc, &Options::default());          // 31 of 32 rules (colour contrast off)
@@ -25,4 +25,4 @@ let html = report_html(&report, "file.pdf", "2026-10-02", "en", &in_english);  /
 - The report is a self-contained HTML page. Fixes that edit the document (language, title, tab
   order) live in the engine (`Document::accessibility_fix`).
 
-Not yet: autotagging, the Tags/Order/Content panels, the Reading Order tool.
+Not yet: autotagging, the Tags/Order/Content panels, the Reading Order tool (M12.1–M12.2).

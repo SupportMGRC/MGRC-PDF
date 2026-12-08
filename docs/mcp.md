@@ -62,11 +62,12 @@ selfpdf-cli mcp --automation-read-root /work/project --automation-write-root /wo
 ```
 
 ```json
-{"mcpServers": {"selfpdf": {"command": "/abs/path/target/release/selfpdf-cli",
+{"mcpServers": {"pdfcraft": {"command": "selfpdf-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
-The two flags keep the agent to the folders you give it:
+The two flags (VectorCraft, PhotoCraft and the other Craft apps take the same ones, so one client
+config works across the suite) keep the agent to the folders you give it:
 
 - Every file a tool reads must lie inside the **read root**: `doc_open`, `page_insert_file`,
   `page_replace`, `doc_combine` and `doc_create_multiple` inputs, `doc_create` images, stamp,

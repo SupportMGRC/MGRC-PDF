@@ -107,7 +107,7 @@ neighbour, a figure's labels threaded through a paragraph, a form's value parted
 Both sides are cut to the first 3,000 words, because the comparison is quadratic and three pages
 is plenty of signal; the run says how many files that bit.
 
-The second score exists because of a measurement. Reviewing a change that moves text and
+The second score exists because of a measurement. Reviewing #2431, a change that moves text and
 alters nothing else, word F1 called 26 of the 29 files whose output changed *identical*, while
 the order score separated 18 improvements from 6 regressions — the regressions on forms, where
 a checkbox's number was parted from its label.
