@@ -35,7 +35,7 @@ fn the_exe_has_version_info_with_the_package_version() {
     for (key, value) in [
         ("ProductName", "MGRC-PDF"),
         ("FileDescription", "MGRC-PDF command-line tool"),
-        ("LegalCopyright", "Copyright (c) Malaysian Genomics Resource Centre Berhad and the PdfCraft contributors. MIT OR Apache-2.0."),
+        ("LegalCopyright", "Copyright (c) the MGRC-PDF contributors. MIT OR Apache-2.0."),
         ("OriginalFilename", "selfpdf-cli.exe"),
         ("InternalName", "selfpdf-cli"),
         ("FileVersion", env!("CARGO_PKG_VERSION")),

@@ -32,6 +32,20 @@ jobs:
       - name: WiX v5
         run: dotnet tool install --global wix --version 5.0.2
 
+      # The interface translations live in craft-i18n (at the commit in craft-i18n.rev). The build
+      # embeds them from CRAFT_I18N_DIR, after packaging/mgrc-i18n.py gives them MGRC-PDF's wording.
+      - name: Interface translations (craft-i18n, MGRC wording)
+        shell: pwsh
+        run: |
+          $rev = (Get-Content craft-i18n.rev -Raw).Trim()
+          $dir = Join-Path $env:RUNNER_TEMP 'craft-i18n'
+          git clone --quiet https://github.com/storytold/craft-i18n $dir
+          git -C $dir checkout --quiet $rev
+          python packaging/mgrc-i18n.py (Join-Path $dir 'locales')
+          if ($LASTEXITCODE -ne 0) { throw 'mgrc-i18n failed' }
+          "CRAFT_I18N_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "CRAFT_I18N_REQUIRED=1" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Build and package (MSI + portable zip)
         shell: pwsh
         env:

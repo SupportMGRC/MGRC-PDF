@@ -1,12 +1,16 @@
 # MGRC-PDF architecture
 
-How MGRC-PDF is built. Each crate's `README.md` has the detail.
+> **Last reviewed:** 2026-10-10 · **Last updated:** 2026-10-23 · **Change:** minor (xtask ci: translation gaps report) · **Target:** Adobe Acrobat Pro (Acrobat DC, continuous track 26.002.21931, macOS)
+
+How MGRC-PDF is built today. The design rationale and the planned crates live in
+`plan/architecture.md` and `plan/adr/` (local-only); this file describes what is on `main`. Each
+crate's `README.md` has the detail.
 
 ## Shape
 
 One Cargo workspace (`Cargo.toml`, edition 2024, Rust ≥ 1.95, `MIT OR Apache-2.0`), 31 library
 crates in `crates/`, three binaries in `apps/`, build tooling in `xtask/`, and patched third-party
-crates in `vendor/`. About 152k lines of Rust and 1,700+ tests. Rust only: no
+crates in `vendor/`. About 152k lines of Rust and 1,765 tests (2026-10-10). Rust only: no
 handwritten JS/TS, in the product or the build.
 
 | Binary | What it is |
@@ -61,35 +65,38 @@ The PDF object graph *is* the model (`crates/engine/README.md` §The editing mod
   fallback when a device can't be configured).
 - Text extraction (reading order, columns, vertical CJK, rotated text) feeds find, select, copy,
   redaction, export and compare; word-F1 0.98 against `pdftotext` on the corpus.
-- The replacement is the `model` crate, our own font engine and DisplayList devices;
-  only the first pieces of `model` exist.
+- The replacement (M2, ADR-0004) is the `model` crate, our own font engine and DisplayList devices;
+  only the first pieces of `model` exist. See [gaps.md](gaps.md) gap 2.
 
 ## File I/O
 
 - PDF in: any revision chain, xref tables or streams, hybrid files, damaged files (repaired and
-  logged), all standard-security revisions. Image codecs (DCT, JPX, JBIG2, CCITT) decode through
-  the bootstrap renderer.
+  logged), all standard-security revisions. Image codecs (DCT, JPX) decode through the bootstrap
+  renderer; CCITT and JBIG2 decode through `pdfcraft-filters` (`decode_ccitt_within`,
+  `decode_jbig2_within`, behind `ImageBudget::decode`, the only way to decode an image outside
+  the renderer, which shares one allowance across an operation's images) for export, redaction
+  and the optimizer, and through the renderer for display. Export ▸ Images decodes JPEG itself.
 - PDF out: incremental or full saves, object streams, re-encryption, resource de-duplication when
   combining.
 - Other formats: images and text in (`create`); PNG/JPEG/TIFF, text, RTF, Word and HTML out
   (`export`, `render`); FDF/XFDF/XML/CSV/TXT form and comment data (`xfdf`); PKCS #12, X.509,
-  PEM/DER certificates (`sign`).
+  PEM/DER certificates (`sign`). Full matrix: [file-format-parity.md](file-format-parity.md).
 
 ## Agent control
 
-Every user-facing feature is reachable headlessly (`AGENTS.md` §3):
+Every user-facing feature is reachable headlessly (app-agents.md rule 14):
 
 - the **command registry** (`crates/engine/src/commands.rs`, 184 commands) generates menus,
   shortcuts and the command palette;
 - the **automation tool table** (`crates/automation`, 141 tools) is shared by `selfpdf-cli run`
   and the opt-in **MCP server** (stdio only; `selfpdf-cli mcp`), confined to `--root`;
-- the opt-in **UI control channel** (`selfpdf --control FILE`; loopback, per-launch token) lets an
+- the opt-in **UI control channel** (`pdfcraft --control PORT`; loopback, token-authenticated) lets an
   agent inspect, click, type, run commands and take screenshots of the real interface.
 
 ## Safety
 
 - `unsafe_code = "forbid"` workspace-wide; crates deny `unwrap`/`expect`/`panic!`; engine entry
-  points keep a last-resort `catch_unwind` (`AGENTS.md` §4).
+  points keep a last-resort `catch_unwind` (app-agents.md rule 13).
 - Every input-derived size is bounded (decompression, images, recursion, content per page).
 - `cargo xtask fuzz` runs nightly; every finding becomes a synthetic regression test.
 
@@ -104,3 +111,11 @@ tools and tests) and `xtask deny` (dependency licences). Other tasks: `xtask fuz
 sweep over the pinned pdf.js corpus), `xtask text-oracle` (word F1 and reading order against `pdftotext`),
 `xtask demo-pdf`, `xtask screenshots`, `xtask models` (OCR models), `xtask version`. Releases are
 built by `.github/workflows/release.yml` ([releasing.md](releasing.md)).
+
+## Revision history
+
+| Date | Change | Summary |
+|---|---|---|
+| 2026-10-23 | minor | `xtask ci` prints the translation gaps (`xtask i18n-report`); a missing translation never fails it |
+| 2026-10-23 | minor | `xtask ci` runs nextest and doctests, checks the CLI without default features, and checks wasm in one call |
+| 2026-10-10 | major | Created from the code on main (crate list, `xtask/src/layers.rs`, crate READMEs, `vendor/README.md`) |

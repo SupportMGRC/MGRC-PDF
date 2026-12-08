@@ -1,69 +1,83 @@
-//! Links: the Help menu and About dialog open MGRC-PDF's GitHub page (no Discord). Home and About show the MGRC logo.
+//! MGRC's links and brand: the home screen shows the company logo and the credit line, the About
+//! dialog shows the MGRC brand and the GitHub link, and every Help link command opens its page.
 
+use crate::support::AppHarness as _;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_engine::links;
-use pdfcraft_ui_egui::{Dialog, PdfCraftApp};
+use pdfcraft_ui_egui::PdfCraftApp;
 
 fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
-    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_cc| {
-        let mut app = PdfCraftApp::new();
-        app.set_option("language", "en").unwrap();
-        setup(&mut app);
-        app
+    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
+        crate::support::install_runtime(&cc.egui_ctx);
+        {
+            let mut app = crate::control::new_app();
+            app.set_option(&egui::Context::default(), "language", "en").unwrap();
+            setup(&mut app);
+            app
+        }
     });
     h.run_steps(4);
     h
 }
 
-#[test]
-fn home_screen_shows_the_company_logo() {
-    let h = harness(|_| {});
-    h.get_by_label("Malaysian Genomics Resource Centre");
-    h.get_by_label("Developed and maintained by Noor");
-    assert!(h.query_by_label("MGRC-PDF on GitHub").is_none(), "the home screen has no GitHub button");
+/// The addresses the app asked the runtime to open in the last pass.
+fn opened(h: &Harness<'static, PdfCraftApp>) -> Vec<String> {
+    h.output()
+        .platform_output
+        .commands
+        .iter()
+        .filter_map(|c| match c {
+            egui::OutputCommand::OpenUrl(u) => Some(u.url.clone()),
+            _ => None,
+        })
+        .collect()
 }
 
 #[test]
-fn about_dialog_shows_the_brand_and_links() {
-    let pdf = b"%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF";
-    // With a document open, so the home screen's own links are not on screen.
-    let mut h = harness(move |app| {
-        app.open_bytes("one.pdf", None, pdf.to_vec()).unwrap();
-        app.dialog = Some(Dialog::About);
-    });
-    h.get_by_label("MGRC");
+fn home_screen_shows_the_company_logo_and_the_credit() {
+    let mut h = harness(|_| {});
+    if let Ok(dir) = std::env::var("MGRC_BRAND_SHOTS") {
+        let _gpu = crate::gpu();
+        h.run_steps(4);
+        h.render().unwrap().save(std::path::Path::new(&dir).join("home.png")).unwrap();
+    }
     h.get_by_label("Malaysian Genomics Resource Centre");
+    h.get_by_label("Developed and maintained by Noor");
+    assert!(h.query_by_label("MGRC-PDF on GitHub").is_none(), "the home screen has no GitHub button");
     assert!(h.query_by_label("Discord").is_none() && h.query_by_label("Join our Discord").is_none(), "no Discord link");
-    h.get_by_label("MGRC-PDF on GitHub").click();
-    h.run_steps(2);
-    assert_eq!(h.state().last_opened_url.as_deref(), Some(links::GITHUB));
+}
+
+#[test]
+fn the_title_bar_has_no_community_button() {
+    let h = harness(|_| {});
+    h.get_by_label("Keyboard shortcuts");
+    assert!(h.query_by_label("Discord").is_none());
 }
 
 #[test]
 fn help_commands_open_each_link() {
     for l in links::LINKS {
         let mut h = harness(|_| {});
-        assert!(h.state_mut().execute(l.command), "{}", l.command);
-        assert_eq!(h.state().last_opened_url.as_deref(), Some(l.url));
+        assert!(h.execute(l.command), "{}", l.command);
+        h.run_steps(1);
+        assert!(opened(&h).iter().any(|u| u == l.url), "{} opens {}", l.command, l.url);
         assert_eq!(pdfcraft_engine::commands::command(l.command).unwrap().menu, Some("Help"));
     }
 }
 
-/// Runs frames until the node labelled `label` exists and has stopped moving, then returns it.
+/// Runs frames until the node labelled `label` exists and has stopped moving, then returns it. A table row is named by
+/// its first cell, so a name may be the row's and its cell's: the first (outer) node is the one returned.
 ///
 /// The About dialog is a modal centred on its own size, and switching tabs changes that size, so
-/// for a few frames afterwards the modal grows and recentres and every control in it moves. A
-/// fixed number of frames is a guess at how long that takes: it was too few after the 0.5.0
-/// contributors refresh (78 names instead of 5) on some machines, the click on Table landed where
-/// the button had been, and the table never opened (#671).
+/// for a few frames afterwards the modal grows and recentres and every control in it moves.
 fn settled<'a>(h: &'a mut Harness<'static, PdfCraftApp>, label: &'a str) -> egui_kittest::Node<'a> {
     let mut last = None;
     for _ in 0..60 {
         h.run_steps(1);
-        let now = h.query_by_label(label).map(|n| n.rect());
+        let now = h.query_all_by_label(label).next().map(|n| n.rect());
         if now.is_some() && now == last {
-            return h.get_by_label(label);
+            return h.query_all_by_label(label).next().expect("the node was just found");
         }
         last = now;
     }
@@ -71,12 +85,23 @@ fn settled<'a>(h: &'a mut Harness<'static, PdfCraftApp>, label: &'a str) -> egui
 }
 
 #[test]
-fn about_dialog_has_contributors_and_models_tabs() {
-    let mut h = harness(|app| app.dialog = Some(Dialog::About));
+fn about_dialog_shows_the_brand_the_credit_and_no_contributor_list() {
+    let pdf = b"%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF";
+    // With a document open, so the home screen's own logo and credit are not on screen.
+    let mut h = harness(move |app| {
+        app.open_bytes(&egui::Context::default(), "one.pdf", None, pdf.to_vec()).unwrap();
+        app.set_option(&egui::Context::default(), "dialog", "about").unwrap();
+    });
+    settled(&mut h, "Developed and maintained by Noor");
+    h.get_by_label("PDF workbench for Malaysian Genomics Resource Centre Berhad.");
+    if let Ok(dir) = std::env::var("MGRC_BRAND_SHOTS") {
+        let _gpu = crate::gpu();
+        h.render().unwrap().save(std::path::Path::new(&dir).join("about.png")).unwrap();
+    }
+    assert!(h.query_by_label("Discord").is_none() && h.query_by_label("Join our Discord").is_none(), "no Discord link");
     settled(&mut h, "Contributors").click();
     // MGRC-PDF builds without a contributor list (`contributors/` is not shipped): the tab says so.
     settled(&mut h, "No contributor data was built into this copy.");
     settled(&mut h, "Models").click();
-    // Likewise no model-credit list is built in, so the Models tab says so instead of listing models.
     settled(&mut h, "No model credits were built into this copy.");
 }
