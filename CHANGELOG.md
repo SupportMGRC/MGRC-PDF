@@ -4,10 +4,6 @@ All notable changes to MGRC-PDF are listed here. Versions follow MAJOR.MINOR.PAT
 
 ## [0.4.0] - 2026-12-08
 
-A big release: MGRC-PDF now carries six weeks of improvements from the open-source project it is
-based on (up to that project's 0.23.2 release of 2 December 2026), with MGRC branding kept
-throughout, plus two fixes MGRC staff asked for.
-
 ### Fixed (reported by MGRC staff)
 - **Print on laptops at 150% display scaling:** the Print dialog fits on the screen, so **Print**
   (or **Save as PDF**) and **Cancel** are always visible; the settings scroll inside the dialog
@@ -53,9 +49,6 @@ throughout, plus two fixes MGRC staff asked for.
 - The update check and every link in the app point only to MGRC-PDF's own GitHub page.
 
 ## [0.3.0] - 2026-10-26
-
-This release brings in a week of improvements from the open-source project MGRC-PDF is based
-on (its changes from 19 to 25 October 2026), with MGRC branding kept throughout.
 
 ### Added
 - **Update notice:** when MGRC-PDF starts, it checks once, quietly, for a newer MGRC-PDF release.

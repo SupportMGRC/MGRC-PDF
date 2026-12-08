@@ -39,7 +39,7 @@ MGRC-PDF is open source based project.
 | **Command-line tool** | `selfpdf-cli` |
 | **App ID** | `selfpdf` |
 | **Publisher** | Malaysian Genomics Resource Centre Berhad |
-| **Maintainer** | Noor, Software Engineering & System Support |
+| **Maintainer** | Noor |
 
 ## Install
 
