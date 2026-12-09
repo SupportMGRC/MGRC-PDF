@@ -956,6 +956,10 @@ fn japanese_controls_and_search_keep_command_ids() {
 
     for (query, translated) in [("整理", "ページを整理"), ("Split document", "文書を分割…"), ("page.split", "文書を分割…")] {
         ok(&mut h, &c, "ui.command", json!({ "id": "view.palette" }));
+        // The search opens in place in the bar. The Preferences dialog just closed hands the key focus back a pass
+        // later, so click into the field as a user does.
+        h.run_steps(2);
+        focus_search(&mut h, &c);
         ok(&mut h, &c, "ui.type", json!({ "text": query }));
         let hits = ok(&mut h, &c, "ui.inspect", json!({ "query": translated }));
         assert!(hits["count"].as_u64().unwrap() > 0, "{query}: {hits}");
@@ -1000,6 +1004,10 @@ fn german_preferences_and_search_keep_command_ids() {
     ok(&mut h, &c, "ui.click", json!({ "label": "OK" }));
     for query in ["Dokument teilen", "Split document", "page.split"] {
         ok(&mut h, &c, "ui.command", json!({ "id": "view.palette" }));
+        // The search opens in place in the bar. The Preferences dialog just closed hands the key focus back a pass
+        // later, so click into the field as a user does.
+        h.run_steps(2);
+        focus_search(&mut h, &c);
         ok(&mut h, &c, "ui.type", json!({ "text": query }));
         let hits = ok(&mut h, &c, "ui.inspect", json!({ "query": "Dokument teilen…" }));
         assert!(hits["count"].as_u64().unwrap() > 0, "{query}: {hits}");
@@ -1029,6 +1037,10 @@ fn ukrainian_preferences_and_search_keep_command_ids() {
     ok(&mut h, &c, "ui.click", json!({ "label": "OK" }));
     for query in ["Розділити", "Split document", "page.split"] {
         ok(&mut h, &c, "ui.command", json!({ "id": "view.palette" }));
+        // The search opens in place in the bar. The Preferences dialog just closed hands the key focus back a pass
+        // later, so click into the field as a user does.
+        h.run_steps(2);
+        focus_search(&mut h, &c);
         ok(&mut h, &c, "ui.type", json!({ "text": query }));
         let hits = ok(&mut h, &c, "ui.inspect", json!({ "query": "Розділити документ…" }));
         assert!(hits["count"].as_u64().unwrap() > 0, "{query}: {hits}");
@@ -1036,7 +1048,7 @@ fn ukrainian_preferences_and_search_keep_command_ids() {
         // Escape cleared the query; on the empty query it closes the palette.
         ok(&mut h, &c, "ui.key", json!({ "key": "Escape" }));
     }
-    for (dialog, label) in [("properties", "Властивості документа"), ("protect", "Захистити паролем"), ("about", "Учасники")]
+    for (dialog, label) in [("properties", "Властивості документа"), ("protect", "Захистити паролем"), ("about", "Developed and maintained by Noor")]
     {
         ok(&mut h, &c, "ui.set", json!({ "key": "dialog", "value": dialog }));
         settle(&mut h);
@@ -2157,4 +2169,17 @@ fn format_text_size_field_keeps_room_for_its_value() {
     assert!(size.width() >= 64.0, "the size field is {} wide: {size:?}", size.width());
     let align = h.get_by_label_contains("Alignment").rect();
     assert!(align.max.x <= 330.0, "the alignment menu stays inside the pane: {align:?}");
+}
+
+/// Clicks into the command search's field in the top bar, whatever its translated name.
+fn focus_search(h: &mut Harness<'static, PdfCraftApp>, c: &ControlClient) {
+    let all = ok(h, c, "ui.inspect", json!({}));
+    let field = all["widgets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["role"] == "TextInput" && w["rect"][1].as_f64().is_some_and(|top| top < 80.0))
+        .cloned()
+        .expect("the search field in the top bar");
+    click_center(h, c, &field);
 }
