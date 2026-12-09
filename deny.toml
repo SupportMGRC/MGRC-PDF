@@ -51,7 +51,9 @@ allow-git = [
 allow-org = { github = ["storytold"] }
 
 [advisories]
-yanked = "deny"
+# A version its author withdraws from crates.io (yanked) is a warning, not a failed check: the lock is
+# updated with the next release instead of failing every push.
+yanked = "warn"
 ignore = [
     # Marvin (RSA private-key timing side channel, no fixed `rsa` release). pdfcraft-sign uses
     # `rsa` only for public-key signature verification, which the advisory does not affect; RSA
