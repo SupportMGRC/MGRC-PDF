@@ -86,6 +86,12 @@ impl PdfCraftApp {
         {
             return;
         }
+        // The search drops down in place (MGRC-PDF 0.4.1), with no modal layer of its own: while it is open, a key
+        // runs nothing under it (Ctrl+Z with nothing to undo in its field leaves the document alone). Its own toggle
+        // still closes it.
+        if fired.source == craft::ui::runtime::commands::FireSource::Key && self.palette_open && id != "view.palette" {
+            return;
+        }
         // The OCR Verify screen keeps the window's toolbars and owns F8 and Shift+F8 (the next
         // and previous word to review), so they don't show or hide the interface there.
         if id == crate::viewer_prefs::TOGGLE && self.ocr_verify.open {
@@ -475,7 +481,7 @@ impl PdfCraftApp {
             "create.clipboard" => self.create_from_clipboard(),
             "optimize.reduce" => self.reduce_file_size(ctx),
             "help.shortcuts" => self.open_shortcuts(ctx),
-            "help.about" => self.open_about(craft::ui::patterns::form_dialogs::AboutTab::default()),
+            "help.about" => self.open_about(),
             "help.check_updates" => self.check_for_updates(),
             _ => return None,
         }

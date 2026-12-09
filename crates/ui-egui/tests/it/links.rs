@@ -41,6 +41,12 @@ fn home_screen_shows_the_company_logo_and_the_credit() {
         let _gpu = crate::gpu();
         h.run_steps(4);
         h.render().unwrap().save(std::path::Path::new(&dir).join("home.png")).unwrap();
+        // The command search, open: its results drop down under the field.
+        assert!(h.execute("view.palette"));
+        h.run_steps(4);
+        h.render().unwrap().save(std::path::Path::new(&dir).join("search.png")).unwrap();
+        h.key_press(egui::Key::Escape);
+        h.run_steps(3);
     }
     h.get_by_label("Malaysian Genomics Resource Centre");
     h.get_by_label("Developed and maintained by Noor");
@@ -85,7 +91,7 @@ fn settled<'a>(h: &'a mut Harness<'static, PdfCraftApp>, label: &'a str) -> egui
 }
 
 #[test]
-fn about_dialog_shows_the_brand_the_credit_and_no_contributor_list() {
+fn about_dialog_shows_the_brand_the_credit_and_no_credit_tabs() {
     let pdf = b"%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF";
     // With a document open, so the home screen's own logo and credit are not on screen.
     let mut h = harness(move |app| {
@@ -94,14 +100,25 @@ fn about_dialog_shows_the_brand_the_credit_and_no_contributor_list() {
     });
     settled(&mut h, "Developed and maintained by Noor");
     h.get_by_label("PDF workbench for Malaysian Genomics Resource Centre Berhad.");
+    h.get_by_label("Malaysian Genomics Resource Centre");
     if let Ok(dir) = std::env::var("MGRC_BRAND_SHOTS") {
         let _gpu = crate::gpu();
         h.render().unwrap().save(std::path::Path::new(&dir).join("about.png")).unwrap();
     }
     assert!(h.query_by_label("Discord").is_none() && h.query_by_label("Join our Discord").is_none(), "no Discord link");
-    settled(&mut h, "Contributors").click();
-    // MGRC-PDF builds without a contributor list (`contributors/` is not shipped): the tab says so.
-    settled(&mut h, "No contributor data was built into this copy.");
-    settled(&mut h, "Models").click();
-    settled(&mut h, "No model credits were built into this copy.");
+    // One page: no Contributors or Models tab (MGRC-PDF ships neither list).
+    assert!(h.query_by_label("Contributors").is_none() && h.query_by_label("Models").is_none(), "no credit tabs");
+    h.get_by_label(&format!("Version {}", env!("CARGO_PKG_VERSION")));
+    // The GitHub link opens MGRC-PDF's page.
+    h.get_by_label("MGRC-PDF on GitHub").click();
+    // The URL goes out in one frame's output, so look after each frame.
+    let mut github = false;
+    for _ in 0..4 {
+        h.run_steps(1);
+        github |= opened(&h).iter().any(|u| u == links::GITHUB);
+    }
+    assert!(github, "the About window's GitHub link opens it");
+    h.get_by_label("OK").click();
+    h.run_steps(3);
+    assert!(h.state().dialogs.open_dialogs().is_empty(), "OK closes About");
 }

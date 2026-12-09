@@ -2,6 +2,21 @@
 
 All notable changes to MGRC-PDF are listed here. Versions follow MAJOR.MINOR.PATCH.
 
+## [0.4.1] - 2026-12-09
+
+Small fixes to the top bar and the About window.
+
+### Changed
+- **Search drops down under the search bar:** results from **Find tools and commands** now open
+  right below the search field at the top, instead of a box in the middle of the screen. Clicking
+  anywhere outside closes it (no need to press Esc). Shortcuts such as Ctrl+Z don't act on the PDF
+  while you type in the search.
+- **Tidier top bar:** the menus and the tabs (All tools, Edit, Convert, E-Sign) sit on one line with a
+  divider between them, and the search field, **Document properties**, **Save** and **Print** sit
+  together on the right side of the bar.
+- **Simpler About window:** shows the MGRC-PDF logo, version, credit and links on one page. The
+  Contributors and Models tabs are removed.
+
 ## [0.4.0] - 2026-12-08
 
 ### Fixed (reported by MGRC staff)
