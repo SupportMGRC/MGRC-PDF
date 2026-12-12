@@ -93,7 +93,6 @@ pub use workflows::ocr_verify::{OcrVerify, Phase};
 mod app;
 pub(crate) mod brand;
 pub(crate) mod colour_picker;
-pub(crate) mod credits_data;
 pub mod fonts;
 mod frame_guard;
 mod hooks;
