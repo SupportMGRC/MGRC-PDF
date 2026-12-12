@@ -7,8 +7,6 @@ use craft::ui::contract::Show as _;
 use craft::ui::display::{Picture, PictureSize};
 use craft::ui::runtime::env::Env;
 
-/// The MGRC mark (orange tile; reads on light and dark).
-pub(crate) const MARK: &[u8] = include_bytes!("../../../docs/brand/mgrc-mark.svg");
 /// The MGRC logo (mark + "Malaysian Genomics Resource Centre") for a light theme.
 pub(crate) const LOGO: &[u8] = include_bytes!("../../../docs/brand/mgrc-logo.svg");
 /// The MGRC logo with white lettering, for a dark theme.

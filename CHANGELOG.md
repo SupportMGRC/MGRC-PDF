@@ -2,6 +2,13 @@
 
 All notable changes to MGRC-PDF are listed here. Versions follow MAJOR.MINOR.PATCH.
 
+## [0.4.2] - 2026-12-12
+
+### Fixed
+- **Search list shows when you click the search bar:** clicking **Find tools and commands** at the
+  top now drops down the full list of tools and commands right away. Before, the list stayed empty
+  until you typed something.
+
 ## [0.4.1] - 2026-12-09
 
 Small fixes to the top bar and the About window.

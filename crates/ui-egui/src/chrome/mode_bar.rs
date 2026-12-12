@@ -50,8 +50,6 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let hidden = app.hidden_interface();
     let menus = app.native_menu.is_none() && !hidden.menubar;
     let ctx = ui.ctx().clone();
-    // What the search lists, built only while it is open (the closed field lists nothing).
-    let entries = if app.palette_open { palette_entries(app, &ctx) } else { Vec::new() };
     // The menus' width in the last pass: the menus are members of the bar (so they share its line with the modes), and
     // the room left after them decides the search's face before the bar lays them out.
     let menus_width_id = egui::Id::unique("mgrc-mode-bar-menus-width");
@@ -68,6 +66,11 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     // Below room for the current mode, the search icon and the three document buttons, the buttons give way
     // (their commands stay in the menus and on their shortcuts) so the search never lands on the strip.
     let document_buttons = room >= 200.0;
+    // What the search lists. The in-place field opens on the click in the same pass, so its list must be ready
+    // whenever the field is shown, not only once it is already open: a pass that opens it over an empty list keeps
+    // that empty list (the rows are cached by the query), and the dropdown showed nothing until the user typed.
+    let in_place_field = !hidden.toolbar && !compact_search;
+    let entries = if app.palette_open || in_place_field { palette_entries(app, &ctx) } else { Vec::new() };
     // A tab shows its tools panel. With the panel closed, no tab is selected, so the
     // framework can select the same workspace again by pointer, keyboard, or accessibility.
     let shown = MODES.iter().position(|(mode, _)| app.left_open() && *mode == app.mode);
