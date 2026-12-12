@@ -9,6 +9,9 @@ All notable changes to MGRC-PDF are listed here. Versions follow MAJOR.MINOR.PAT
   top now drops down the full list of tools and commands right away. Before, the list stayed empty
   until you typed something.
 
+### Security
+- Updated the p521 library (security advisory RUSTSEC-2026-0662).
+
 ## [0.4.1] - 2026-12-09
 
 Small fixes to the top bar and the About window.
